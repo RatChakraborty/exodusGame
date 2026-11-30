@@ -1,1 +1,51 @@
-print('Replace this with your code')
+from flask import Flask, jsonify, request
+from game import Game
+from constants import DT
+
+app = Flask(__name__)
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
+
+@app.after_request
+def disableCache(response):
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+game = Game()
+
+@app.route("/")
+def index():
+    return app.send_static_file("main.html")
+
+
+@app.route("/api/state", methods=["GET"])
+def getGameState():
+    return jsonify(game.getState())
+
+
+@app.route("/api/update", methods=["POST"])
+def updateGame():
+    playerInput = request.get_json(silent=True)
+
+    if playerInput is None:
+        playerInput = {}
+
+    if not isinstance(playerInput, dict):
+        return jsonify({"error": "Invalid input"}), 400
+
+    game.update(playerInput, DT)
+
+    return jsonify(game.getState())
+
+
+@app.route("/api/reset", methods=["POST"])
+def resetGame():
+    game.reset()
+    return jsonify(game.getState())
+
+
+if __name__ == "__main__":
+    app.run(
+        host="127.0.0.1",
+        port=5000,
+        debug=False
+    )

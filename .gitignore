@@ -15,6 +15,7 @@ env/
 .vscode/
 .idea/
 *.swp
+*.pyc
 
 # macOS system files
 .DS_Store

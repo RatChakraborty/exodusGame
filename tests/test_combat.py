@@ -1,14 +1,8 @@
-
 import math
-
 from constants import *
 from fighter import Fighter
 from combat import *
 
-
-# ==================================================
-# SECTION 1: FIGHTER FUNDAMENTALS
-# ==================================================
 
 def testInitialization():
     player = Fighter("Player", -3.0)
@@ -78,10 +72,6 @@ def testHealthClamping():
     player.takeDamage(20)
     assert player.health == 0
 
-
-# ==================================================
-# SECTION 2: MOVEMENT AND FACING
-# ==================================================
 
 def testMovementRight():
     player = Fighter("Player", 0)
@@ -163,11 +153,6 @@ def testFaceOpponentSamePosition():
 
     assert player.facing == -1
 
-
-# ==================================================
-# SECTION 3: ATTACK STATE MACHINE
-# ==================================================
-
 def testInitialAttackState():
     player = Fighter("Player", 0)
 
@@ -224,26 +209,22 @@ def testLightAttackPhases():
 
     player.startAttack("light")
 
-    # Windup
     player.update(LIGHT_WINDUP / 2)
 
     assert player.getAttackPhase() == "windup"
     assert not player.canHit()
 
-    # Active
     player.update(LIGHT_WINDUP / 2 + LIGHT_ACTIVE / 2)
 
     assert player.getAttackPhase() == "active"
     assert player.canHit()
 
-    # Recovery
     player.update(LIGHT_ACTIVE / 2 + LIGHT_RECOVERY / 2)
 
     assert player.getAttackPhase() == "recovery"
     assert not player.canHit()
     assert player.isBusy()
 
-    # Completion
     player.update(LIGHT_RECOVERY)
 
     assert player.action == "idle"
@@ -258,25 +239,21 @@ def testHeavyAttackPhases():
 
     player.startAttack("heavy")
 
-    # Windup
     player.update(HEAVY_WINDUP / 2)
 
     assert player.getAttackPhase() == "windup"
     assert not player.canHit()
 
-    # Active
     player.update(HEAVY_WINDUP / 2 + HEAVY_ACTIVE / 2)
 
     assert player.getAttackPhase() == "active"
     assert player.canHit()
 
-    # Recovery
     player.update(HEAVY_ACTIVE / 2 + HEAVY_RECOVERY / 2)
 
     assert player.getAttackPhase() == "recovery"
     assert not player.canHit()
 
-    # Completion
     player.update(HEAVY_RECOVERY)
 
     assert player.action == "idle"
@@ -408,11 +385,6 @@ def testIdleUpdate():
 
     assert player.action == "idle"
     assert player.actionTime == 0.0
-
-
-# ==================================================
-# SECTION 4: COMBAT RESOLUTION
-# ==================================================
 
 def testDistance():
     player = Fighter("Player", -3)
@@ -554,10 +526,7 @@ def testBlockedAttack():
 
     assert resolveAttack(player, enemy)
 
-    expected = (
-        MAX_HEALTH -
-        HEAVY_DAMAGE * BLOCK_DAMAGE_MULTIPLIER
-    )
+    expected = (MAX_HEALTH - HEAVY_DAMAGE * BLOCK_DAMAGE_MULTIPLIER)
 
     assert math.isclose(enemy.health, expected)
     assert player.hasHit
@@ -607,9 +576,7 @@ def testAttackDuringRecovery():
     enemy = Fighter("Enemy", 1)
 
     player.startAttack("light")
-    player.update(
-        LIGHT_WINDUP + LIGHT_ACTIVE + LIGHT_RECOVERY / 2
-    )
+    player.update(LIGHT_WINDUP + LIGHT_ACTIVE + LIGHT_RECOVERY / 2)
 
     assert not resolveAttack(player, enemy)
     assert enemy.health == MAX_HEALTH
@@ -669,11 +636,6 @@ def testLethalAttack():
     assert resolveAttack(player, enemy)
     assert enemy.health == 0
     assert not enemy.isAlive()
-
-
-# ==================================================
-# SECTION 5: COLLISION DETECTION
-# ==================================================
 
 def testCollision():
     player = Fighter("Player", 0)
@@ -772,11 +734,6 @@ def testRepeatedCollision():
 
     assert math.isclose(player.x, oldPlayerX)
     assert math.isclose(enemy.x, oldEnemyX)
-
-
-# ==================================================
-# TEST RUNNER
-# ==================================================
 
 def runAllTests():
     testGroups = {
@@ -879,12 +836,11 @@ def runAllTests():
             except Exception as error:
                 failed += 1
                 print(f"ERROR: {test.__name__}: {error}")
-
-    print("\n" + "=" * 55)
+                
+    print("=" * 55)
     print(f"Total tests: {passed + failed}")
     print(f"Passed:      {passed}")
     print(f"Failed:      {failed}")
-    print("=" * 55)
 
     if failed == 0:
         print("ALL TESTS PASSED!")

@@ -1,9 +1,12 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
 
     <title>EXODUS</title>
 
@@ -20,8 +23,81 @@
 </head>
 
 <body>
+
+
     <div id="game-container"></div>
 
-    <script type="module" src="/static/renderer.js?v=1000"></script>
+    <div id="hud">
+
+
+        <div class="fighter-hud">
+
+            <div class="fighter-name">
+                PLAYER
+            </div>
+
+            <div class="health-bar">
+                <div id="player-health-fill"
+                     class="health-fill"></div>
+            </div>
+
+            <div id="player-health-text">
+                100 / 100 HP
+            </div>
+
+        </div>
+
+        <div id="round-information">
+
+            <div id="round-timer">99</div>
+
+            <div id="level-text">LEVEL 1</div>
+
+        </div>
+
+        <div class="fighter-hud">
+
+            <div class="fighter-name" id="enemy-name">
+                SCOUT
+            </div>
+
+            <div class="health-bar">
+                <div id="enemy-health-fill"
+                     class="health-fill"></div>
+            </div>
+
+            <div id="enemy-health-text">
+                100 / 100 HP
+            </div>
+
+        </div>
+
+    </div>
+
+    <div id="controls">
+        A / D: Move |
+        J: Light Attack |
+        K: Heavy Attack |
+        S: Block
+    </div>
+
+    <div id="game-overlay">
+
+        <h1 id="overlay-title">EXODUS</h1>
+
+        <p id="overlay-message">
+            Prepare for combat.
+        </p>
+
+        <button id="start-button">
+            START GAME
+        </button>
+
+    </div>
+
+    <script type="module"
+            src="/static/renderer.js"></script>
+
 </body>
 </html>
+

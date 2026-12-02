@@ -4,11 +4,6 @@ from fighter import Fighter
 from game import Game
 from enemies.deterministic import DeterministicEnemy
 
-
-# ==================================================
-# DETERMINISTIC POLICY TESTS
-# ==================================================
-
 def testApproach():
     policy = DeterministicEnemy()
     enemy = Fighter("Enemy", 3)
@@ -111,11 +106,6 @@ def testDeterminism():
     for _ in range(100):
         assert policy.decide(enemy, player) == firstAction
 
-
-# ==================================================
-# GAME INTEGRATION TESTS
-# ==================================================
-
 def testEnemyApproachesPlayer():
     game = Game()
 
@@ -178,11 +168,6 @@ def testEnemyDamagesInactivePlayer():
 
     assert game.player.health < MAX_HEALTH
     assert game.player.health >= 0
-
-
-# ==================================================
-# TEST RUNNER
-# ==================================================
 
 def runAllTests():
     tests = [

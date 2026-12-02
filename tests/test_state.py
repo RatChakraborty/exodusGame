@@ -1,7 +1,5 @@
-
 import json
 import math
-
 from game import Game
 from fighter import Fighter
 from constants import *

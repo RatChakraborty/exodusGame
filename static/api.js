@@ -1,0 +1,43 @@
+async function getGameState() {
+    const response = await fetch("/api/state");
+
+    if (!response.ok) {
+        throw new Error("Failed to retrieve game state");
+    }
+
+    return await response.json();
+}
+
+
+async function updateGame(playerInput) {
+    const response = await fetch("/api/update", {
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify(playerInput)
+    });
+
+    if (!response.ok) {
+        throw new Error("Failed to update game");
+    }
+
+    return await response.json();
+}
+
+
+async function resetGame() {
+    const response = await fetch("/api/reset", {method: "POST"});
+    if (!response.ok) {
+        throw new Error(`Reset failed: ${response.status} ${response.statusText}`);
+    }
+
+    return await response.json();
+}
+
+
+export { getGameState, updateGame, resetGame };
+
+

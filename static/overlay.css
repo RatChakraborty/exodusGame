@@ -1,3 +1,10 @@
+/*
+EXEMPT CODE: This entire file is exempt.
+This file defines the visual styling and presentation
+of the game's menus, overlays, and result screens.
+This file was developed with assistance from ChatGPT.
+*/
+
 #game-overlay {
     --accent: #38d9ff;
     --accent-rgb: 56, 217, 255;

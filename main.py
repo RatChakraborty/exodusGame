@@ -1,6 +1,7 @@
 from flask import Flask, jsonify, request
 from game import Game
 from constants import DT, DEFEAT, DRAW
+import os
 
 app = Flask(__name__)
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
@@ -61,6 +62,25 @@ def restartLevel():
 
     return jsonify(game.getState())
 
+@app.route("/api/demo-level", methods=["POST"])
+def demoLevel():
+
+    if os.environ.get("EXODUS_DEMO") != "1":
+        return jsonify({"error": "Demo mode disabled"}), 403
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid request"}), 400
+
+    level = data.get("level")
+
+    if type(level) is not int or level not in (1, 2, 3):
+        return jsonify({"error": "Invalid level"}), 400
+
+    game.loadLevel(level)
+
+    return jsonify(game.getState())
 
 if __name__ == "__main__":
     app.run(

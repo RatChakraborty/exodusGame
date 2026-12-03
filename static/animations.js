@@ -93,7 +93,6 @@ async function loadCharacter(name) {
     const model = gltf.scene;
 
     normalizeModel(model, config.height);
-
     const root = new THREE.Group();
     root.add(model);
 

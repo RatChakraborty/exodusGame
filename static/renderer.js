@@ -2,6 +2,7 @@ import * as THREE from "three";
 import {playerInput} from "./input.js";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {updateCamera} from "./camera.js";
+import {loadDemoLevel} from "./api.js";
 
 import {
     getGameState,
@@ -28,6 +29,13 @@ import {
     playAnimation
 } from "./animations.js";
 
+import {
+    initializeEffects,
+    synchronizeEffects,
+    updateEffects,
+    resetEffects
+} from "./effects.js";
+
 const characters = {};
 
 const CHARACTER_NAMES = [
@@ -36,6 +44,15 @@ const CHARACTER_NAMES = [
     "Overseer",
     "Scout"
 ];
+
+const DEMO_MODE =
+    new URLSearchParams(window.location.search)
+        .get("demo") === "1";
+
+let demoSwitching = false;
+let simulationTimer = null;
+let pendingUpdate = null;
+let roundEndTimer = null;
 
 let simulationRunning = false;
 let startingGame = false;
@@ -108,11 +125,17 @@ async function loadAllCharacters() {
                 child.receiveShadow = true;
             }
         });
+        initializeEffects(character);
         characters[character.name] = character;
         scene.add(character.root);
         character.root.visible = false;
     }
 }
+
+// EXEMPT CODE: The following function, loadEnvironment,
+// is exempt. It handles 3D environment asset loading,
+// positioning, lighting and scene construction.
+// Developed with assistance from ChatGPT.
 
 async function loadEnvironment() {
     const loader = new GLTFLoader();
@@ -307,6 +330,7 @@ function synchronizeFighter(character, fighterState) {
     const animationState =
         getAnimationState(fighterState);
     playAnimation(character, animationState);
+    synchronizeEffects(character, fighterState);
 }
 
 
@@ -330,6 +354,11 @@ function synchronizeGame(state) {
     updateHUD(state);
 }
 
+// EXEMPT CODE: The following function,
+// correctDeathPosition, is exempt. It corrects
+// animated model positioning using skeletal mesh bounds.
+// Developed with assistance from ChatGPT.
+
 function correctDeathPosition(character) {
     if (character.currentState !== "defeated") {
         return;
@@ -352,46 +381,88 @@ function correctDeathPosition(character) {
     }
 }
 
+
 async function simulationLoop() {
-    if (!simulationRunning) {
+    simulationTimer = null;
+    if (!simulationRunning || demoSwitching) {
         return;
     }
     const startTime = performance.now();
     try {
-        const gameState = await updateGame(playerInput);
-        synchronizeGame(gameState);
-        if (gameState.state !== "playing") {
-            simulationRunning = false;
-            startButton.disabled = true;
-            setTimeout(function() {
-                showGameOver(gameState);
-                startButton.disabled = false;
-            }, 1000);
-
+        pendingUpdate = updateGame(playerInput);
+        const gameState = await pendingUpdate;
+        pendingUpdate = null;
+        if (!simulationRunning || demoSwitching) {
             return;
         }
 
+        synchronizeGame(gameState);
+
+        if (gameState.state !== "playing") {
+            simulationRunning = false;
+            startButton.disabled = true;
+            roundEndTimer = setTimeout(function() {
+                roundEndTimer = null;
+                if (DEMO_MODE) {
+                    showOverlay(
+                        "DEMO ROUND COMPLETE",
+                        "Select another level or retry this encounter.",
+                        "RETRY",
+                        {
+                            eyebrow: "Demonstration mode"
+                        }
+                    );
+                } else {
+                    showGameOver(gameState);
+                }
+                startButton.disabled = false;
+
+            }, 1000);
+            return;
+        }
     } catch (error) {
+        pendingUpdate = null;
+        if (demoSwitching) {
+            return;
+        }
         console.error("Simulation error:", error);
         simulationRunning = false;
-
         showOverlay(
             "ERROR",
             "Unable to update the game.",
             "RETRY"
         );
+
         return;
     }
-
     const elapsed = performance.now() - startTime;
     const delay = Math.max(
         0,
         TICK_INTERVAL - elapsed
     );
-    setTimeout(simulationLoop, delay);
+    simulationTimer = setTimeout(
+        simulationLoop,
+        delay
+    );
 }
 
 async function handleOverlayAction() {
+    if (DEMO_MODE && assetsReady) {
+
+    if (
+        simulationRunning ||
+        startingGame ||
+        demoSwitching
+    ) {
+        return;
+    }
+
+    const level = latestGameState?.level ?? 1;
+
+    await switchDemoLevel(level);
+
+    return;
+    }
 
     if (simulationRunning || startingGame) {
         return;
@@ -423,6 +494,7 @@ async function handleOverlayAction() {
             state = await resetGame();
             resetCampaignRecords();
         }
+        resetEffects();
         synchronizeGame(state);
         hideOverlay();
         for (const key of Object.keys(playerInput)) {
@@ -449,6 +521,66 @@ async function handleOverlayAction() {
     } finally {
         startingGame = false;
         startButton.disabled = false;
+    }
+}
+
+async function switchDemoLevel(level) {
+    if (
+        !DEMO_MODE ||
+        !assetsReady ||
+        demoSwitching ||
+        startingGame
+    ) {
+        return;
+    }
+    if (![1, 2, 3].includes(level)) {
+        return;
+    }
+    demoSwitching = true;
+    simulationRunning = false;
+    startButton.disabled = true;
+    clearTimeout(simulationTimer);
+    clearTimeout(roundEndTimer);
+    simulationTimer = null;
+    roundEndTimer = null;
+
+    try {
+
+        if (pendingUpdate !== null) {
+            await pendingUpdate.catch(function() {});
+        }
+
+        pendingUpdate = null;
+        const state = await loadDemoLevel(level);
+        resetEffects();
+        resetCampaignRecords();
+
+        for (const character of Object.values(characters)) {
+
+            character.mixer.stopAllAction();
+
+            character.currentAction = null;
+            character.currentState = null;
+        }
+        for (const key of Object.keys(playerInput)) {
+            playerInput[key] = false;
+        }
+        synchronizeGame(state);
+        hideOverlay();
+        simulationRunning = true;
+    } catch (error) {
+        console.error("Demo level error:", error);
+        showOverlay(
+            "DEMO ERROR",
+            error.message,
+            "RETRY"
+            );
+    } finally {
+        demoSwitching = false;
+        startButton.disabled = false;
+    }
+    if (simulationRunning) {
+        simulationLoop();
     }
 }
 
@@ -525,10 +657,10 @@ function animate() {
         if (character.root.visible) {
             character.mixer.update(delta);
             correctDeathPosition(character);
+            updateEffects(character, delta);
         }
     }
     if (characters["Player"] && activeEnemy) {
-
         updateCamera(
             camera,
             characters["Player"],
@@ -536,8 +668,54 @@ function animate() {
             delta
         );
     }
-
     renderer.render(scene, camera);
+}
+
+if (DEMO_MODE) {
+    const indicator = document.createElement("div");
+
+    indicator.textContent =
+        "DEMO MODE  |  1: SENTINEL  |  2: OVERSEER" +
+        "  |  3: SCOUT  |  N: NEXT  |  R: RESTART";
+
+    Object.assign(indicator.style, {
+        position: "fixed",
+        bottom: "8px",
+        left: "50%",
+        transform: "translateX(-50%)",
+        padding: "10px 18px",
+        background: "rgba(8, 18, 28, 0.9)",
+        border: "1px solid #38d9ff",
+        borderRadius: "5px",
+        color: "#72d9ef",
+        fontFamily: "monospace",
+        fontSize: "11px",
+        letterSpacing: "1px",
+        textAlign: "center",
+        zIndex: "9999",
+        pointerEvents: "none"
+    });
+    document.body.appendChild(indicator);
+    window.addEventListener("keydown", function(event) {
+        if (event.repeat || !assetsReady) {
+            return;
+        }
+        const key = event.key.toLowerCase();
+        const currentLevel =
+            latestGameState?.level ?? 1;
+        if (["1", "2", "3"].includes(key)) {
+            event.preventDefault();
+            switchDemoLevel(Number(key));
+        } else if (key === "n") {
+            event.preventDefault();
+            if (currentLevel < 3) {
+                switchDemoLevel(currentLevel + 1);
+            }
+        } else if (key === "r") {
+            event.preventDefault();
+            switchDemoLevel(currentLevel);
+        }
+    });
 }
 
 startButton.addEventListener("click",handleOverlayAction);

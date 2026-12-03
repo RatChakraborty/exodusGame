@@ -8,7 +8,6 @@ async function getGameState() {
     return await response.json();
 }
 
-
 async function restartLevel() {
     const response = await fetch("/api/restart", {method: "POST"});
 
@@ -58,7 +57,24 @@ async function resetGame() {
     return await response.json();
 }
 
+export async function loadDemoLevel(level) {
+    const response = await fetch("/api/demo-level", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            level: level
+        })
+    });
 
+    if (!response.ok) {
+        throw new Error(
+            "Unable to load demo level: " + response.status
+        );
+    }
+    return await response.json();
+}
 
 export {getGameState,updateGame,resetGame,restartLevel,advanceLevel};
 

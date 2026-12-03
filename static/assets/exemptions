@@ -1,0 +1,54 @@
+EXODUS — ASSET CREDITS AND EXEMPTION DECLARATION
+
+All third-party 3D models, textures, skeletal rigs, animation clips, and associated asset data contained within this directory are declared exempt for the purposes of the 15-112 Term Project.
+
+These assets were not created by me and are included to improve the visual presentation of the game.
+
+ASSET SOURCES
+Quaternius — Modular Sci-Fi MegaKit
+
+Used for the spacecraft environment, including floor panels, walls, doors, structural columns and associated textures.
+
+Source: https://quaternius.com/packs/modularscifimegakit
+
+License: CC0 1.0
+
+Quaternius — Sci-Fi Essentials Kit
+
+Used for animated robotic enemies, environmental props and associated textures.
+
+Enemy models:
+
+Enemy_EyeDrone.gltf (Sentinel)
+
+Enemy_QuadShell.gltf (Overseer)
+
+Enemy_Trilobite.gltf (Scout)
+
+Source: https://quaternius.com/packs/scifiessentialskit.html
+
+License: CC0 1.0
+
+RobotExpressive
+
+Used for the playable character and its associated animations.
+
+Original model by Tomás Laulhé (Quaternius), with modifications by Don McCurdy. Obtained from the official Three.js example assets.
+
+Source: https://github.com/mrdoob/three.js/tree/r170/examples/models/gltf/RobotExpressive
+
+License: CC0 1.0
+
+Quaternius — Ultimate Space Kit
+
+Used for the original prototype character and environment models, some of which may remain in the assets directory despite no longer being used in the final game.
+
+Source: https://quaternius.com/packs/ultimatespacekit.html
+
+License: CC0 1.0
+
+SCOPE OF EXEMPTION
+
+This declaration applies to the externally sourced assets and their associated model, texture, animation and binary data files.
+
+All credit for the creation of these assets belongs to their respective creators.

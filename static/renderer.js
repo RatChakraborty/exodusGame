@@ -15,6 +15,9 @@ import {
     hideOverlay,
     showOverlay,
     showGameOver,
+    showStartScreen,
+    showLoadingScreen,
+    resetCampaignRecords,
     startButton
 } from "./hud.js";
 
@@ -33,12 +36,13 @@ const CHARACTER_NAMES = [
     "Scout"
 ];
 
-let activeEnemy = null;
-const clock = new THREE.Clock();
-const TICK_INTERVAL = 1000 / 60;
 let simulationRunning = false;
 let startingGame = false;
 let latestGameState = null;
+let assetsReady = false;
+let activeEnemy = null;
+const clock = new THREE.Clock();
+const TICK_INTERVAL = 1000 / 60;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x101820);
 const aspect = window.innerWidth / window.innerHeight;
@@ -212,7 +216,12 @@ async function simulationLoop() {
 }
 
 async function handleOverlayAction() {
+
     if (simulationRunning || startingGame) {
+        return;
+    }
+    if (!assetsReady) {
+        window.location.reload();
         return;
     }
 
@@ -236,17 +245,17 @@ async function handleOverlayAction() {
             state = await restartLevel();
         } else {
             state = await resetGame();
+            resetCampaignRecords();
         }
-
         synchronizeGame(state);
         hideOverlay();
-
         for (const key of Object.keys(playerInput)) {
-
             playerInput[key] = false;
         }
+
         simulationRunning = true;
         simulationLoop();
+
     } catch (error) {
         console.error(
             "Round initialization error:",
@@ -255,9 +264,12 @@ async function handleOverlayAction() {
         showOverlay(
             "ERROR",
             "Unable to initialize the round.",
-            "RETRY"
+            "RETRY",
+            {
+                theme: "error",
+                eyebrow: "Connection failure"
+            }
         );
-
     } finally {
         startingGame = false;
         startButton.disabled = false;
@@ -265,37 +277,44 @@ async function handleOverlayAction() {
 }
 
 async function initializeGame() {
+
     startButton.disabled = true;
+    assetsReady = false;
+
     try {
-        showOverlay(
-            "EXODUS",
-            "Loading character assets...",
-            "LOADING"
-        );
+
+        showLoadingScreen();
 
         await loadAllCharacters();
+
         await loadEnvironment();
+
         const state = await getGameState();
+
         synchronizeGame(state);
 
         latestGameState = null;
+        assetsReady = true;
 
-        showOverlay(
-            "EXODUS",
-            "Prepare for combat.",
-            "START GAME"
-        );
+        showStartScreen();
 
     } catch (error) {
+
         console.error("Initialization error:", error);
 
         showOverlay(
             "ERROR",
-            "Unable to retrieve the game state.",
-            "RETRY"
+            "Unable to load the station assets or game state.",
+            "RETRY",
+            {
+                theme: "error",
+                eyebrow: "Initialization failure",
+                hint: "Check your connection and asset files"
+            }
         );
 
     } finally {
+
         startButton.disabled = false;
     }
 }

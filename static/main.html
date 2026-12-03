@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -11,6 +10,17 @@
     <title>EXODUS</title>
 
     <link rel="stylesheet" href="/static/style.css">
+    <link rel="preconnect"
+      href="https://fonts.googleapis.com">
+
+    <link rel="preconnect"
+        href="https://fonts.gstatic.com"
+        crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600&display=swap"
+        rel="stylesheet">
+
+    <link rel="stylesheet" href="/static/overlay.css">
 
     <script type="importmap">
     {
@@ -81,19 +91,44 @@
         S: Block
     </div>
 
-    <div id="game-overlay">
+<div id="game-overlay" class="theme-loading">
+
+    <div class="overlay-panel">
+
+        <div id="overlay-eyebrow"
+             class="overlay-eyebrow">
+            Initializing
+        </div>
 
         <h1 id="overlay-title">EXODUS</h1>
 
-        <p id="overlay-message">
-            Prepare for combat.
+        <div id="overlay-rule"
+             class="overlay-rule">
+        </div>
+
+        <p id="overlay-message" aria-live="polite">
+            Loading station assets...
         </p>
 
-        <button id="start-button">
-            START GAME
+        <div id="overlay-stats"
+             class="overlay-stats">
+        </div>
+
+        <div id="overlay-progress"
+             class="overlay-progress">
+        </div>
+
+        <button id="start-button"
+                type="button"
+                disabled>
+            LOADING
         </button>
 
+        <div id="overlay-hint"
+             class="overlay-hint">
+        </div>
     </div>
+</div>
 
     <script type="module"
             src="/static/renderer.js"></script>

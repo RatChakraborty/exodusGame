@@ -4,41 +4,69 @@ const loader = new GLTFLoader();
 
 const CHARACTER_CONFIG = {
     Player: {
-        file: "Astronaut_RaeTheRedPanda.gltf",
+        file: "RobotExpressive.glb",
         height: 1.8
     },
+
     Sentinel: {
-        file: "Enemy_ExtraSmall.gltf",
+        file: "Enemy_EyeDrone.gltf",
         height: 1.2
     },
     Overseer: {
-        file: "Enemy_Small.gltf",
+        file: "Enemy_QuadShell.gltf",
         height: 1.5
     },
     Scout: {
-        file: "Enemy_Large.gltf",
+        file: "Enemy_Trilobite.gltf",
         height: 2.2
     }
 };
 
 const HUMANOID_ANIMATIONS = {
     idle: "Idle",
-    moving: "Walk",
+    moving: "Walking",
     light: "Punch",
     heavy: "Punch",
-    blocking: "Duck",
-    hit: "HitReact",
+    blocking: "Idle",
+    hit: "Idle",
     defeated: "Death"
 };
 
-const FLYING_ANIMATIONS = {
-    idle: "Flying_Idle",
-    moving: "Fast_Flying",
-    light: "Punch",
-    heavy: "Headbutt",
-    blocking: "Flying_Idle",
-    hit: "HitReact",
-    defeated: "Death"
+const SENTINEL_ANIMATIONS = {
+    idle: "Idle",
+    moving: "Idle",
+    light: "Attack",
+    heavy: "Attack",
+    blocking: "Idle",
+    hit: "Hit",
+    defeated: "Idle"
+};
+
+const OVERSEER_ANIMATIONS = {
+    idle: "Idle",
+    moving: "Walk",
+    light: "Attack",
+    heavy: "Attack",
+    blocking: "Idle",
+    hit: "Hit",
+    defeated: "TurnOff"
+};
+
+const SCOUT_ANIMATIONS = {
+    idle: "Idle",
+    moving: "Walk",
+    light: "Attack",
+    heavy: "AttackAuto",
+    blocking: "Idle",
+    hit: "Hit",
+    defeated: "TurnOff"
+};
+
+const CHARACTER_ANIMATIONS = {
+    Player: HUMANOID_ANIMATIONS,
+    Sentinel: SENTINEL_ANIMATIONS,
+    Overseer: OVERSEER_ANIMATIONS,
+    Scout: SCOUT_ANIMATIONS
 };
 
 const ONE_SHOT_STATES = ["light", "heavy", "hit", "defeated"];
@@ -76,13 +104,7 @@ async function loadCharacter(name) {
         clips[clip.name] = clip;
     }
 
-    let animations;
-
-    if (name === "Sentinel" || name === "Overseer") {
-        animations = FLYING_ANIMATIONS;
-    } else {
-        animations = HUMANOID_ANIMATIONS;
-    }
+    const animations = CHARACTER_ANIMATIONS[name];
 
     return {
         name: name,

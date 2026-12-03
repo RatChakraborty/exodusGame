@@ -53,6 +53,10 @@ camera.position.set(0, 3, 12);
 camera.lookAt(0, 1.2, 0);
 
 const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.2;
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 document.getElementById("game-container").appendChild(renderer.domElement);
@@ -70,6 +74,15 @@ const ambientLight = new THREE.AmbientLight(0x8899bb, 0.65);
 scene.add(ambientLight);
 
 const directionalLight = new THREE.DirectionalLight(0xffffff, 2.0);
+directionalLight.castShadow = true;
+directionalLight.shadow.mapSize.set(2048, 2048);
+directionalLight.shadow.camera.left = -16;
+directionalLight.shadow.camera.right = 16;
+directionalLight.shadow.camera.top = 12;
+directionalLight.shadow.camera.bottom = -12;
+directionalLight.shadow.camera.near = 0.5;
+directionalLight.shadow.camera.far = 40;
+directionalLight.shadow.normalBias = 0.02;
 directionalLight.position.set(5, 8, 5);
 scene.add(directionalLight);
 const emergencyLight = new THREE.PointLight(0xff2233, 30, 20);
@@ -89,6 +102,12 @@ scene.add(floor);
 async function loadAllCharacters() {
     for (const name of CHARACTER_NAMES) {
         const character = await loadCharacter(name);
+        character.root.traverse(function(child) {
+            if (child.isMesh) {
+                child.castShadow = true;
+                child.receiveShadow = true;
+            }
+        });
         characters[character.name] = character;
         scene.add(character.root);
         character.root.visible = false;
@@ -97,17 +116,173 @@ async function loadAllCharacters() {
 
 async function loadEnvironment() {
     const loader = new GLTFLoader();
-    const path ="/static/assets/environments/GeodesicDome.gltf";
-    const gltf = await loader.loadAsync(path);
-    const environment = gltf.scene;
+    const basePath = "/static/assets/environments/";
+    const arena = new THREE.Group();
+    const models = {};
 
-    const scale = 5;
-    const floorHeight = 1.4087367;
+    async function loadModel(name) {
+        if (!models[name]) {
+            console.log("Loading model:", name);
+            try {
+                const gltf = await loader.loadAsync(
+                    basePath + name + ".gltf"
+                );
+                models[name] = gltf.scene;
+                console.log("Successfully loaded:", name);
+            } catch (error) {
+                throw new Error(
+                    "Failed to load " + name + ": " + error.message
+                );
+            }
+        }
+        return models[name].clone(true);
+    }
 
-    environment.scale.setScalar(scale);
-    environment.position.y = -floorHeight * scale;
+    async function placeModel(
+        name,
+        x,
+        y,
+        z,
+        rotation = 0,
+        scale = 1,
+        alignTop = false
+    ) {
+
+        const model = await loadModel(name);
+        const object = new THREE.Group();
+        object.add(model);
+        object.scale.setScalar(scale);
+        object.rotation.y = rotation;
+        object.updateMatrixWorld(true);
+        const bounds = new THREE.Box3()
+            .setFromObject(object);
+
+        const center = bounds.getCenter(
+            new THREE.Vector3()
+        );
+
+        object.position.set(
+            x - center.x,
+            y - (alignTop ? bounds.max.y : bounds.min.y),
+            z - center.z
+        );
+
+        object.traverse(function(child) {
+
+            if (child.isMesh) {
+
+                child.castShadow = true;
+                child.receiveShadow = true;
+            }
+        });
+
+        arena.add(object);
+
+        return object;
+    }
+
+    for (let x = -12; x <= 12; x += 4) {
+
+        for (let z = -4; z <= 4; z += 4) {
+
+            const name = z === 0
+                ? "Platform_DarkPlates"
+                : "Platform_Metal";
+
+            await placeModel(
+                name,
+                x,
+                0,
+                z,
+                0,
+                1,
+                true
+            );
+        }
+    }
+
+    for (let x = -12; x <= 12; x += 4) {
+
+        const name = x % 8 === 0
+            ? "WallAstra_Straight"
+            : "WallAstra_Straight_Divided";
+
+        await placeModel(
+            name,
+            x,
+            0,
+            -5.5,
+            Math.PI / 2
+        );
+    }
+
+    for (let x = -12; x <= 12; x += 8) {
+
+        await placeModel(
+            "Column_Pipes",
+            x,
+            0,
+            -4.7
+        );
+    }
+
+    await placeModel(
+        "Door_DarkMetal",
+        0,
+        0,
+        -4.5,
+        0,
+        0.85
+    );
+
+    for (const x of [-8, 8]) {
+
+        await placeModel(
+            "Prop_Computer",
+            x,
+            0,
+            -3.7,
+            0,
+            0.9
+        );
+    }
+
+    for (const x of [-10, -9, 9, 10]) {
+
+        await placeModel(
+            "Prop_Crate4",
+            x,
+            0,
+            -3.2,
+            Math.PI / 8,
+            0.85
+        );
+    }
+
+    for (let x = -12; x <= 12; x += 4) {
+        await placeModel(
+            "Prop_Light_Floor",
+            x,
+            0,
+            -2.3
+        );
+    }
+
+    for (const x of [-10, 0, 10]) {
+        const light = new THREE.PointLight(0xff293f, 18,12);
+        light.position.set(x, 3.5, -3.5);
+        arena.add(light);
+    }
+
+    for (const x of [-8, 0, 8]) {
+
+        const light = new THREE.PointLight(0x80bfff,20,14);
+        light.position.set(x, 5, 1);
+        arena.add(light);
+    }
+
+    scene.add(arena);
     floor.visible = false;
-    scene.add(environment);
 }
 
 function selectEnemy(name) {
@@ -278,44 +453,64 @@ async function handleOverlayAction() {
 }
 
 async function initializeGame() {
-
     startButton.disabled = true;
     assetsReady = false;
 
-    try {
+    let stage = "Initialization";
 
+    try {
         showLoadingScreen();
+
+        stage = "Loading characters";
+        console.log(stage);
 
         await loadAllCharacters();
 
+        stage = "Loading environment";
+        console.log(stage);
+
         await loadEnvironment();
 
+        stage = "Retrieving game state";
+        console.log(stage);
+
         const state = await getGameState();
+
+        stage = "Synchronizing game state";
+        console.log(stage);
 
         synchronizeGame(state);
 
         latestGameState = null;
         assetsReady = true;
 
+        stage = "Displaying start screen";
+        console.log(stage);
+
         showStartScreen();
+
+        console.log("Initialization successful");
 
     } catch (error) {
 
+        assetsReady = false;
+
+        console.error("Failed stage:", stage);
         console.error("Initialization error:", error);
+        console.error(error.stack);
 
         showOverlay(
             "ERROR",
-            "Unable to load the station assets or game state.",
+            stage + ": " + error.message,
             "RETRY",
             {
                 theme: "error",
                 eyebrow: "Initialization failure",
-                hint: "Check your connection and asset files"
+                hint: "See browser console for details"
             }
         );
 
     } finally {
-
         startButton.disabled = false;
     }
 }

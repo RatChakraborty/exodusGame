@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import {playerInput} from "./input.js";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {updateCamera} from "./camera.js";
 
 import {
     getGameState,
@@ -321,14 +322,26 @@ async function initializeGame() {
 
 function animate() {
     requestAnimationFrame(animate);
-    const delta = clock.getDelta();
-
+    const delta = Math.min(
+        clock.getDelta(),
+        0.1
+    );
     for (const character of Object.values(characters)) {
         if (character.root.visible) {
             character.mixer.update(delta);
             correctDeathPosition(character);
         }
     }
+    if (characters["Player"] && activeEnemy) {
+
+        updateCamera(
+            camera,
+            characters["Player"],
+            activeEnemy,
+            delta
+        );
+    }
+
     renderer.render(scene, camera);
 }
 

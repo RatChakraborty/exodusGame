@@ -9,18 +9,18 @@ import math
 
 class Game:
     LEVEL_CONFIG = {
-        1: {
-            "name": "Scout",
-            "policy": DeterministicEnemy
-        },
-        2: {
-            "name": "Sentinel",
-            "policy": MarkovEnemy
-        },
-        3: {
-            "name": "Overseer",
-            "policy": AdaptiveMarkovEnemy
-        }
+    1: {
+        "name": "Sentinel",
+        "policy": MarkovEnemy
+    },
+    2: {
+        "name": "Overseer",
+        "policy": AdaptiveMarkovEnemy
+    },
+    3: {
+        "name": "Scout",
+        "policy": DeterministicEnemy
+    }
     }
 
     def __init__(self):

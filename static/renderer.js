@@ -18,6 +18,18 @@ import {
     startButton
 } from "./hud.js";
 
+const VISUAL_COLORS = {
+    player: 0x5599dd,
+    enemy: 0xcc5544,
+    light: 0xffdd55,
+    heavy: 0xff8833,
+    block: 0x33bbff,
+    hit: 0xff2222,
+    defeated: 0x555555
+};
+
+const HIT_FLASH_DURATION = 150;
+
 const TICK_INTERVAL = 1000 / 60;
 let simulationRunning = false;
 let startingGame = false;
@@ -69,17 +81,77 @@ function createFighterMesh(color) {
     body.position.y = 0.9;
     const fighter = new THREE.Group();
     fighter.add(body);
+
+    fighter.userData = {
+        baseColor: color,
+        previousHealth: null,
+        hitFlashUntil: 0
+    };
+
     return fighter;
 }
 
-const playerMesh = createFighterMesh(0x5599dd);
+const playerMesh = createFighterMesh(VISUAL_COLORS.player);
 playerMesh.position.set(-3, 0, 0);
 scene.add(playerMesh);
 
 
-const enemyMesh = createFighterMesh(0xcc5544);
+const enemyMesh = createFighterMesh(VISUAL_COLORS.enemy);
 enemyMesh.position.set(3, 0, 0);
 scene.add(enemyMesh);
+
+
+function getFighterColor(mesh, fighterState) {
+    const visual = mesh.userData;
+
+    if (fighterState.health <= 0) {
+        return VISUAL_COLORS.defeated;
+    }
+
+    if (performance.now() < visual.hitFlashUntil) {
+        return VISUAL_COLORS.hit;
+    }
+
+    if (fighterState.isBlocking) {
+        return VISUAL_COLORS.block;
+    }
+
+    if (
+        fighterState.attackPhase === "windup" &&
+        fighterState.action === "heavy"
+    ) {
+        return VISUAL_COLORS.heavy;
+    }
+
+    if (
+        fighterState.attackPhase === "windup" &&
+        fighterState.action === "light"
+    ) {
+        return VISUAL_COLORS.light;
+    }
+
+    return visual.baseColor;
+}
+
+
+function updateFighterVisuals(mesh, fighterState) {
+    const color = getFighterColor(mesh, fighterState);
+    const body = mesh.children[0];
+    body.material.color.setHex(color);
+}
+
+function detectDamage(mesh, fighterState) {
+    const visual = mesh.userData;
+
+    if (
+        visual.previousHealth !== null &&
+        fighterState.health < visual.previousHealth
+    ) {
+        visual.hitFlashUntil =
+            performance.now() + HIT_FLASH_DURATION;
+    }
+    visual.previousHealth = fighterState.health;
+}
 
 function synchronizeFighter(mesh, fighterState) {
     const x = fighterState.x;
@@ -88,10 +160,12 @@ function synchronizeFighter(mesh, fighterState) {
     mesh.position.set(x, y, z);
 }
 
-
-
 function synchronizeGame(state) {
     latestGameState = state;
+
+    detectDamage(playerMesh, state.player);
+    detectDamage(enemyMesh, state.enemies[0]);
+
     synchronizeFighter(playerMesh, state.player);
     synchronizeFighter(enemyMesh,state.enemies[0]);
     updateHUD(state);
@@ -129,7 +203,6 @@ async function simulationLoop() {
 }
 
 async function handleOverlayAction() {
-
     if (simulationRunning || startingGame) {
         return;
     }
@@ -160,6 +233,11 @@ async function handleOverlayAction() {
 
         else {
             state = await resetGame();
+        }
+
+        for (const mesh of [playerMesh, enemyMesh]) {
+            mesh.userData.previousHealth = null;
+            mesh.userData.hitFlashUntil = 0;
         }
 
         synchronizeGame(state);
@@ -194,9 +272,7 @@ async function handleOverlayAction() {
 }
 
 async function initializeGame() {
-
     startButton.disabled = true;
-
     try {
 
         const state = await getGameState();
@@ -226,15 +302,19 @@ async function initializeGame() {
     }
 }
 
-function animate() {
 
+function animate() {
     requestAnimationFrame(animate);
 
+    if (latestGameState !== null) {
+        updateFighterVisuals(playerMesh, latestGameState.player);
+        updateFighterVisuals(enemyMesh, latestGameState.enemies[0]);
+    }
+
     renderer.render(scene, camera);
+
 }
 
 startButton.addEventListener("click", handleOverlayAction);
-
 animate();
-
 initializeGame();

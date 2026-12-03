@@ -52,6 +52,7 @@ canvas {
 .health-fill {
     height: 100%;
     width: 100%;
+    transition: width 150ms ease-out;
 }
 
 #player-health-fill {

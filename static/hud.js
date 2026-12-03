@@ -52,31 +52,48 @@ function showOverlay(title, message, buttonText) {
     gameOverlay.classList.remove("hidden");
 }
 
+
 function showGameOver(state) {
+
+    const opponent = state.enemies[0].name;
+
     if (state.state === "victory") {
+
         showOverlay(
             "VICTORY",
-            "You defeated your opponent.",
-            "PLAY AGAIN?"
+            "You won the round against " + opponent + ".",
+            "NEXT LEVEL"
         );
     }
 
     else if (state.state === "defeat") {
+
         showOverlay(
             "DEFEAT",
-            "You have been defeated.",
+            "You were defeated by " + opponent + ".",
             "TRY AGAIN"
         );
     }
 
     else if (state.state === "draw") {
+
         showOverlay(
             "DRAW",
-            "Neither fighter won the round.",
+            "The round against " + opponent + " ended in a draw.",
             "REMATCH"
         );
     }
+
+    else if (state.state === "campaign_complete") {
+
+        showOverlay(
+            "CAMPAIGN COMPLETE",
+            "You defeated " + opponent + " and conquered all three levels.",
+            "PLAY AGAIN"
+        );
+    }
 }
+
 
 export {
     updateHUD,

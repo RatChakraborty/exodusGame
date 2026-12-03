@@ -1,27 +1,54 @@
 from constants import *
 from enemies.deterministic import DeterministicEnemy
+from enemies.markov import MarkovEnemy
+from enemies.adaptive_markov import AdaptiveMarkovEnemy
 from fighter import Fighter
 from combat import *
 import math
 
 
 class Game:
+    LEVEL_CONFIG = {
+        1: {
+            "name": "Scout",
+            "policy": DeterministicEnemy
+        },
+        2: {
+            "name": "Sentinel",
+            "policy": MarkovEnemy
+        },
+        3: {
+            "name": "Overseer",
+            "policy": AdaptiveMarkovEnemy
+        }
+    }
+
     def __init__(self):
+        self.loadLevel(1)
+
+    def loadLevel(self, level):
+        if level not in self.LEVEL_CONFIG:
+            raise ValueError(f"Invalid level: {level}")
+
+        config = self.LEVEL_CONFIG[level]
+
+        self.level = level
+
         self.player = Fighter("Player", PLAYER_START_X)
 
         self.enemies = [
-            Fighter("Scout", ENEMY_START_X)
+            Fighter(config["name"], ENEMY_START_X)
         ]
 
-        self.level = 1
         self.remainingTime = ROUND_DURATION
-        self.state = PLAYING
         self.elapsedTime = 0.0
+        self.state = PLAYING
 
         for enemy in self.enemies:
             enemy.faceOpponent(self.player)
 
-        self.enemyPolicy = DeterministicEnemy()
+        policyClass = config["policy"]
+        self.enemyPolicy = policyClass()
 
     def getLivingEnemies(self):
         return [enemy for enemy in self.enemies if enemy.isAlive()]
@@ -70,7 +97,6 @@ class Game:
         else:
             self.player.action = "moving"
 
-
     def resolveCollisions(self):
         fighters = self.getLivingEnemies()
 
@@ -80,7 +106,6 @@ class Game:
         for i in range(len(fighters)):
             for j in range(i + 1, len(fighters)):
                 resolveCollision(fighters[i], fighters[j])
-
 
     def resolveCombat(self):
         enemies = self.getLivingEnemies()
@@ -98,6 +123,11 @@ class Game:
         playerAlive = self.player.isAlive()
         enemiesAlive = len(self.getLivingEnemies()) > 0
 
+        if self.isFinalLevel():
+            winState = CAMPAIGN_COMPLETE
+        else:
+            winState = VICTORY
+
         if not playerAlive and not enemiesAlive:
             self.state = DRAW
 
@@ -105,17 +135,17 @@ class Game:
             self.state = DEFEAT
 
         elif not enemiesAlive:
-            self.state = VICTORY
+            self.state = winState
 
         elif self.remainingTime <= 0:
             totalEnemyHealth = sum(enemy.health for enemy in self.enemies)
-            averageEnemyHealth = (totalEnemyHealth / len(self.enemies))
+            averageEnemyHealth = totalEnemyHealth / len(self.enemies)
 
             if math.isclose(self.player.health, averageEnemyHealth):
                 self.state = DRAW
 
             elif self.player.health > averageEnemyHealth:
-                self.state = VICTORY
+                self.state = winState
 
             else:
                 self.state = DEFEAT
@@ -130,6 +160,9 @@ class Game:
             self.player.faceOpponent(nearestEnemy)
 
         self.handlePlayerInput(playerInput, dt)
+
+        self.observePlayerBehavior()
+
         self.handleEnemyActions(dt)
 
         self.resolveCollisions()
@@ -142,6 +175,10 @@ class Game:
         self.elapsedTime += dt
         self.remainingTime = max(0.0, self.remainingTime - dt)
         self.checkGameOver()
+
+    def observePlayerBehavior(self):
+        if isinstance(self.enemyPolicy, AdaptiveMarkovEnemy):
+            self.enemyPolicy.observePlayer(self.player)
 
     def handleEnemyActions(self, dt):
         for enemy in self.getLivingEnemies():
@@ -174,8 +211,25 @@ class Game:
                 enemy.action = "idle"
 
     def reset(self):
-        self.__init__()
-        
+        self.loadLevel(1)
+
+    def isFinalLevel(self):
+        return self.level == MAX_LEVEL
+
+    def restartLevel(self):
+        self.loadLevel(self.level)
+
+    def advanceLevel(self):
+        if self.state != VICTORY:
+            return False
+
+        if self.isFinalLevel():
+            return False
+
+        self.loadLevel(self.level + 1)
+
+        return True
+
     def getState(self):
         return {
             "player": self.player.getState(),

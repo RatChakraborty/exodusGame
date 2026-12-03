@@ -1,6 +1,6 @@
 from flask import Flask, jsonify, request
 from game import Game
-from constants import DT
+from constants import DT, DEFEAT, DRAW
 
 app = Flask(__name__)
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
@@ -16,6 +16,15 @@ game = Game()
 def index():
     return app.send_static_file("main.html")
 
+
+@app.route("/api/next-level", methods=["POST"])
+def advanceLevel():
+    advanced = game.advanceLevel()
+
+    if not advanced:
+        return jsonify({"error": "Cannot advance to the next level"}), 409
+
+    return jsonify(game.getState())
 
 @app.route("/api/state", methods=["GET"])
 def getGameState():
@@ -40,6 +49,16 @@ def updateGame():
 @app.route("/api/reset", methods=["POST"])
 def resetGame():
     game.reset()
+    return jsonify(game.getState())
+
+
+@app.route("/api/restart", methods=["POST"])
+def restartLevel():
+    if game.state not in (DEFEAT, DRAW):
+        return jsonify({"error": "Cannot restart the level right now"}), 409
+
+    game.restartLevel()
+
     return jsonify(game.getState())
 
 

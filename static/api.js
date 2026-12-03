@@ -9,6 +9,27 @@ async function getGameState() {
 }
 
 
+async function restartLevel() {
+    const response = await fetch("/api/restart", {method: "POST"});
+
+    if (!response.ok) {
+        throw new Error(`Restart failed: ${response.status} ${response.statusText}`);
+    }
+
+    return await response.json();
+}
+
+
+async function advanceLevel() {
+    const response = await fetch("/api/next-level", {method: "POST"});
+
+    if (!response.ok) {
+        throw new Error(`Advance failed: ${response.status} ${response.statusText}`);
+    }
+
+    return await response.json();
+}
+
 async function updateGame(playerInput) {
     const response = await fetch("/api/update", {
         method: "POST",
@@ -38,6 +59,8 @@ async function resetGame() {
 }
 
 
-export { getGameState, updateGame, resetGame };
+
+export {getGameState,updateGame,resetGame,restartLevel,advanceLevel};
+
 
 

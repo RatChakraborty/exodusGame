@@ -1,11 +1,13 @@
 import * as THREE from "three";
 
-import { playerInput } from "./input.js";
+import {playerInput} from "./input.js";
 
 import {
     getGameState,
     updateGame,
-    resetGame
+    resetGame,
+    restartLevel,
+    advanceLevel
 } from "./api.js";
 
 import {
@@ -19,6 +21,7 @@ import {
 const TICK_INTERVAL = 1000 / 60;
 let simulationRunning = false;
 let startingGame = false;
+let latestGameState = null;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x101820);
@@ -50,136 +53,122 @@ const directionalLight = new THREE.DirectionalLight(0xffffff, 2.5);
 directionalLight.position.set(5, 8, 5);
 scene.add(directionalLight);
 
-const floorGeometry = new THREE.BoxGeometry(
-    16, 0.2, 6
-);
-
-const floorMaterial = new THREE.MeshStandardMaterial({
-    color: 0x394652
-});
-
-const floor = new THREE.Mesh(
-    floorGeometry,
-    floorMaterial
-);
+const floorGeometry = new THREE.BoxGeometry(16, 0.2, 6);
+const floorMaterial = new THREE.MeshStandardMaterial({color: 0x394652});
+const floor = new THREE.Mesh(floorGeometry,floorMaterial);
 
 floor.position.y = -0.1;
-
 scene.add(floor);
 
 function createFighterMesh(color) {
+    const geometry = new THREE.BoxGeometry(0.6, 1.8, 0.6);
 
-    const geometry = new THREE.BoxGeometry(
-        0.6, 1.8, 0.6
-    );
-
-    const material = new THREE.MeshStandardMaterial({
-        color: color
-    });
+    const material = new THREE.MeshStandardMaterial({color: color});
 
     const body = new THREE.Mesh(geometry, material);
-
     body.position.y = 0.9;
-
     const fighter = new THREE.Group();
-
     fighter.add(body);
-
     return fighter;
 }
 
 const playerMesh = createFighterMesh(0x5599dd);
-
 playerMesh.position.set(-3, 0, 0);
-
 scene.add(playerMesh);
 
 
 const enemyMesh = createFighterMesh(0xcc5544);
-
 enemyMesh.position.set(3, 0, 0);
-
 scene.add(enemyMesh);
 
 function synchronizeFighter(mesh, fighterState) {
-
     const x = fighterState.x;
     const y = fighterState.y;
     const z = fighterState.z;
-
     mesh.position.set(x, y, z);
 }
 
 
+
 function synchronizeGame(state) {
-
+    latestGameState = state;
     synchronizeFighter(playerMesh, state.player);
-
-    synchronizeFighter(enemyMesh, state.enemies[0]);
-
+    synchronizeFighter(enemyMesh,state.enemies[0]);
     updateHUD(state);
 }
 
+
 async function simulationLoop() {
-
     if (!simulationRunning) return;
-
     const startTime = performance.now();
-
     try {
-
         const gameState = await updateGame(playerInput);
-
         synchronizeGame(gameState);
-
         if (gameState.state !== "playing") {
-
             simulationRunning = false;
-
             showGameOver(gameState);
-
             return;
         }
 
     } catch (error) {
-
         console.error("Simulation error:", error);
-
         simulationRunning = false;
-
         showOverlay(
             "ERROR",
             "Unable to update the game.",
             "RETRY"
         );
-
         return;
     }
 
     const elapsed = performance.now() - startTime;
-
     const delay = Math.max(
         0, TICK_INTERVAL - elapsed
     );
-
     setTimeout(simulationLoop, delay);
 }
 
-async function startNewGame() {
+async function handleOverlayAction() {
 
-    if (simulationRunning || startingGame) return;
+    if (simulationRunning || startingGame) {
+        return;
+    }
 
     startingGame = true;
-
     startButton.disabled = true;
 
     try {
 
-        const state = await resetGame();
+        let state;
+
+        if (
+            latestGameState !== null &&
+            latestGameState.state === "victory"
+        ) {
+            state = await advanceLevel();
+        }
+
+        else if (
+            latestGameState !== null &&
+            (
+                latestGameState.state === "defeat" ||
+                latestGameState.state === "draw"
+            )
+        ) {
+            state = await restartLevel();
+        }
+
+        else {
+            state = await resetGame();
+        }
 
         synchronizeGame(state);
 
         hideOverlay();
+
+        for (const key of Object.keys(playerInput)) {
+            playerInput[key] = false;
+        }
 
         simulationRunning = true;
 
@@ -187,11 +176,11 @@ async function startNewGame() {
 
     } catch (error) {
 
-        console.error("Reset error:", error);
+        console.error("Round initialization error:", error);
 
         showOverlay(
             "ERROR",
-            "Unable to start the game.",
+            "Unable to initialize the round.",
             "RETRY"
         );
 
@@ -200,6 +189,7 @@ async function startNewGame() {
         startingGame = false;
 
         startButton.disabled = false;
+
     }
 }
 
@@ -212,6 +202,7 @@ async function initializeGame() {
         const state = await getGameState();
 
         synchronizeGame(state);
+        latestGameState = null;
 
         showOverlay(
             "EXODUS",
@@ -242,7 +233,7 @@ function animate() {
     renderer.render(scene, camera);
 }
 
-startButton.addEventListener("click", startNewGame);
+startButton.addEventListener("click", handleOverlayAction);
 
 animate();
 

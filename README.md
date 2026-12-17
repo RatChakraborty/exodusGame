@@ -2,6 +2,8 @@
 
 You are a robot fighting your way out of a hostile spacecraft, and three enemies stand between you and the exit.
 
+**[Play it in your browser →](https://nexus-web-delta-wheat.vercel.app/arcade)**
+
 EXODUS is a 2.5D fighting game built to test how far non-ML decision systems can go: two of its enemies choose their moves with Markov chains, one of which adapts to how you fight, and the third follows a fixed, deterministic policy. It was made as a term project for CMU's 15-112.
 
 ## The opponents

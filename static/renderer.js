@@ -477,7 +477,26 @@ async function handleOverlayAction() {
 
     try {
         let state;
+
+        // A request may have failed on either side of the server's change, so
+        // ask which round the server is in before choosing the next step.
+        if (latestGameState !== null) {
+            const wasPlaying = latestGameState.state === "playing";
+            latestGameState = await getGameState();
+
+            if (wasPlaying && latestGameState.state !== "playing") {
+                synchronizeGame(latestGameState);
+                showGameOver(latestGameState);
+                return;
+            }
+        }
+
         if (
+            latestGameState !== null &&
+            latestGameState.state === "playing"
+        ) {
+            state = latestGameState;
+        } else if (
             latestGameState !== null &&
             latestGameState.state === "victory"
         ) {

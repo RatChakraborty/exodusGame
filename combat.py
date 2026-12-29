@@ -14,14 +14,20 @@ def isInAttackRange(attacker, defender):
 
     return getDistance(attacker, defender) <= attackRange
 
+def attackLands(attacker, defender):
+    return (attacker.canHit() and defender.isAlive() and
+            isInFront(attacker, defender) and isInAttackRange(attacker, defender))
+
+def applyAttack(attacker, defender):
+    defender.takeDamage(ATTACKS[attacker.action]["damage"])
+    attacker.hasHit = True
+
 def resolveAttack(attacker, defender):
-    if attacker.canHit() and defender.isAlive() and isInFront(attacker, defender) and isInAttackRange(attacker, defender):
-        damage = ATTACKS[attacker.action]["damage"]
-        defender.takeDamage(damage)
-        attacker.hasHit = True
-        return True
-    else:
+    if not attackLands(attacker, defender):
         return False
+
+    applyAttack(attacker, defender)
+    return True
 
 def resolveCollision(fighter1, fighter2):
     distance = getDistance(fighter1, fighter2)

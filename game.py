@@ -112,12 +112,17 @@ class Game:
 
         enemies.sort(key=lambda enemy: getDistance(self.player, enemy))
 
+        # Check both sides before applying damage so that neither fighter
+        # loses a hit by being defeated on the same tick.
+        landingEnemies = [enemy for enemy in enemies
+                          if attackLands(enemy, self.player)]
+
         for enemy in enemies:
             if resolveAttack(self.player, enemy):
                 break
 
-        for enemy in self.getLivingEnemies():
-            resolveAttack(enemy, self.player)
+        for enemy in landingEnemies:
+            applyAttack(enemy, self.player)
 
     def checkGameOver(self):
         playerAlive = self.player.isAlive()

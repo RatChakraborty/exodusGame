@@ -32,14 +32,19 @@ def getGameState():
     return jsonify(game.getState())
 
 
+def isValidInput(playerInput):
+    return isinstance(playerInput, dict) and all(
+        type(playerInput.get(action, False)) is bool
+        for action in ("left", "right", "light", "heavy", "block")
+    )
+
+
 @app.route("/api/update", methods=["POST"])
 def updateGame():
-    playerInput = request.get_json(silent=True)
+    # A request with no body still counts as a tick with no keys pressed.
+    playerInput = request.get_json(silent=True) if request.data else {}
 
-    if playerInput is None:
-        playerInput = {}
-
-    if not isinstance(playerInput, dict):
+    if not isValidInput(playerInput):
         return jsonify({"error": "Invalid input"}), 400
 
     game.update(playerInput, DT)

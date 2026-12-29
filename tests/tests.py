@@ -414,6 +414,20 @@ def testAPIStateAndUpdate():
         assert client.post("/api/restart").status_code == 409
 
 
+def testAPIRejectsInvalidInput():
+    apiGame.reset()
+    with app.test_client() as client:
+        before = apiGame.getState()
+        for body in ('{"right": tru', 'null', '{"right": "false"}', '{"block": 1}'):
+            response = client.post("/api/update", data=body, content_type="application/json")
+            assert response.status_code == 400
+            assert apiGame.getState() == before
+        assert client.post("/api/update", data='{"right": true}').status_code == 400
+        assert apiGame.getState() == before
+        assert client.post("/api/update").status_code == 200
+        assert close(apiGame.elapsedTime, DT)
+
+
 def testAPICampaignLifecycle():
     apiGame.reset()
     with app.test_client() as client:

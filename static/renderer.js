@@ -54,6 +54,7 @@ let simulationTimer = null;
 let pendingUpdate = null;
 let roundEndTimer = null;
 
+let paused = false;
 let simulationRunning = false;
 let startingGame = false;
 let latestGameState = null;
@@ -422,7 +423,7 @@ async function simulationLoop() {
         }
     } catch (error) {
         pendingUpdate = null;
-        if (demoSwitching) {
+        if (demoSwitching || paused) {
             return;
         }
         console.error("Simulation error:", error);
@@ -446,7 +447,56 @@ async function simulationLoop() {
     );
 }
 
+function pauseGame() {
+    if (!simulationRunning || demoSwitching) {
+        return;
+    }
+    paused = true;
+    simulationRunning = false;
+    clearTimeout(simulationTimer);
+    simulationTimer = null;
+
+    showOverlay(
+        "PAUSED",
+        "The round is on hold.",
+        "RESUME",
+        {
+            eyebrow: "Level " + latestGameState.level,
+            controls: true
+        }
+    );
+}
+
+async function resumeGame() {
+    if (!paused) {
+        return;
+    }
+    paused = false;
+    hideOverlay();
+
+    // The loop drops a reply that arrives while paused. Wait for it so two
+    // loops never run at once.
+    if (pendingUpdate !== null) {
+        await pendingUpdate.catch(function() {});
+        pendingUpdate = null;
+    }
+
+    if (demoSwitching) {
+        return;
+    }
+    for (const key of Object.keys(playerInput)) {
+        playerInput[key] = false;
+    }
+    simulationRunning = true;
+    simulationLoop();
+}
+
 async function handleOverlayAction() {
+    if (paused) {
+        await resumeGame();
+        return;
+    }
+
     if (DEMO_MODE && assetsReady) {
 
     if (
@@ -537,6 +587,7 @@ async function switchDemoLevel(level) {
         return;
     }
     demoSwitching = true;
+    paused = false;
     simulationRunning = false;
     startButton.disabled = true;
     clearTimeout(simulationTimer);
@@ -717,6 +768,27 @@ if (DEMO_MODE) {
         }
     });
 }
+
+window.addEventListener("keydown", function(event) {
+    if (
+        event.repeat ||
+        (event.code !== "KeyP" && event.code !== "Escape") ||
+        event.ctrlKey || event.metaKey || event.altKey
+    ) {
+        return;
+    }
+    if (paused) {
+        resumeGame();
+    } else {
+        pauseGame();
+    }
+});
+
+document.addEventListener("visibilitychange", function() {
+    if (document.hidden) {
+        pauseGame();
+    }
+});
 
 startButton.addEventListener("click",handleOverlayAction);
 animate();

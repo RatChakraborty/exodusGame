@@ -16,7 +16,7 @@ const keyMap = {
 
 window.addEventListener("keydown", function(event) {
     const action = keyMap[event.code];
-    if (action === undefined) return;
+    if (action === undefined || hasModifier(event)) return;
 
     playerInput[action] = true;
     console.log(JSON.stringify(playerInput));
@@ -36,6 +36,20 @@ window.addEventListener("blur", function() {
     }
 
     console.log(JSON.stringify(playerInput));
+});
+
+function hasModifier(event) {
+    return event.ctrlKey || event.metaKey || event.altKey;
+}
+
+// macOS sends no keyup for a letter released while Cmd is down, so release
+// every key when a shortcut starts.
+window.addEventListener("keydown", function(event) {
+    if (!hasModifier(event)) return;
+
+    for (const action in playerInput) {
+        playerInput[action] = false;
+    }
 });
 
 export { playerInput };

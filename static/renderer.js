@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import {playerInput} from "./input.js";
+import {playerInput, beginInputTick} from "./input.js";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {updateCamera} from "./camera.js";
 import {loadDemoLevel} from "./api.js";
@@ -387,6 +387,9 @@ async function simulationLoop() {
     if (!simulationRunning || demoSwitching) {
         return;
     }
+
+    beginInputTick();
+
     const startTime = performance.now();
     try {
         pendingUpdate = updateGame(playerInput);

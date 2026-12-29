@@ -399,6 +399,15 @@ def testCampaignLifecycle():
 
 
 # API (2 tests)
+def testCacheHeaders():
+    with app.test_client() as client:
+        with client.get("/static/assets/exemptions") as response:
+            assert response.headers["Cache-Control"] == "public, max-age=3600"
+        for path in ("/", "/static/api.js", "/api/state", "/static/assets/missing.png"):
+            with client.get(path) as response:
+                assert response.headers["Cache-Control"] == "no-store"
+
+
 def testAPIStateAndUpdate():
     apiGame.reset()
     with app.test_client() as client:

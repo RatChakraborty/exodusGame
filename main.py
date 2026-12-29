@@ -8,7 +8,15 @@ app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 
 @app.after_request
 def disableCache(response):
-    response.headers["Cache-Control"] = "no-store"
+    # The page loads the same textures for several models, so let the browser
+    # reuse them. Code and API responses are always fetched again.
+    if (request.path.startswith("/static/assets/") and
+            response.status_code in (200, 206, 304)):
+        response.headers["Cache-Control"] = "public, max-age=3600"
+        response.headers.pop("Expires", None)
+    else:
+        response.headers["Cache-Control"] = "no-store"
+
     return response
 
 game = Game()

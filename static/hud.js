@@ -204,6 +204,12 @@ function showOverlay(title, message, buttonText, options = {}) {
     void gameOverlay.offsetWidth;
 
     gameOverlay.classList.remove("hidden");
+
+    // Callers enable the button right after this returns, and a disabled
+    // button cannot take focus.
+    setTimeout(function() {
+        startButton.focus();
+    }, 0);
 }
 
 

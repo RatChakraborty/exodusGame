@@ -1,5 +1,18 @@
+// Each tab plays its own game on the server.
+const GAME_ID = Array.from(
+    crypto.getRandomValues(new Uint32Array(4)),
+    number => number.toString(16).padStart(8, "0")
+).join("");
+
+function request(url, options = {}) {
+    return fetch(url, {
+        ...options,
+        headers: {...options.headers, "X-Game-Id": GAME_ID}
+    });
+}
+
 async function getGameState() {
-    const response = await fetch("/api/state");
+    const response = await request("/api/state");
 
     if (!response.ok) {
         throw new Error("Failed to retrieve game state");
@@ -9,7 +22,7 @@ async function getGameState() {
 }
 
 async function restartLevel() {
-    const response = await fetch("/api/restart", {method: "POST"});
+    const response = await request("/api/restart", {method: "POST"});
 
     if (!response.ok) {
         throw new Error(`Restart failed: ${response.status} ${response.statusText}`);
@@ -20,7 +33,7 @@ async function restartLevel() {
 
 
 async function advanceLevel() {
-    const response = await fetch("/api/next-level", {method: "POST"});
+    const response = await request("/api/next-level", {method: "POST"});
 
     if (!response.ok) {
         throw new Error(`Advance failed: ${response.status} ${response.statusText}`);
@@ -30,7 +43,7 @@ async function advanceLevel() {
 }
 
 async function updateGame(playerInput) {
-    const response = await fetch("/api/update", {
+    const response = await request("/api/update", {
         method: "POST",
 
         headers: {
@@ -49,7 +62,7 @@ async function updateGame(playerInput) {
 
 
 async function resetGame() {
-    const response = await fetch("/api/reset", {method: "POST"});
+    const response = await request("/api/reset", {method: "POST"});
     if (!response.ok) {
         throw new Error(`Reset failed: ${response.status} ${response.statusText}`);
     }
@@ -58,7 +71,7 @@ async function resetGame() {
 }
 
 export async function loadDemoLevel(level) {
-    const response = await fetch("/api/demo-level", {
+    const response = await request("/api/demo-level", {
         method: "POST",
         headers: {
             "Content-Type": "application/json"

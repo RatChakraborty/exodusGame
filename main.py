@@ -1,4 +1,8 @@
-from flask import Flask, jsonify, request
+from collections import OrderedDict
+from threading import Lock
+
+from flask import Flask, has_request_context, jsonify, request
+from werkzeug.local import LocalProxy
 from game import Game
 from constants import DT, DEFEAT, DRAW
 import os
@@ -11,7 +15,35 @@ def disableCache(response):
     response.headers["Cache-Control"] = "no-store"
     return response
 
-game = Game()
+MAX_GAMES = 100
+MAX_GAME_ID_LENGTH = 64
+
+defaultGame = Game()
+games = OrderedDict()
+gamesLock = Lock()
+
+
+def getCurrentGame():
+    """Return the game for this browser tab, named by the X-Game-Id header."""
+    gameId = request.headers.get("X-Game-Id") if has_request_context() else None
+
+    if not gameId or len(gameId) > MAX_GAME_ID_LENGTH:
+        return defaultGame
+
+    with gamesLock:
+        if gameId not in games:
+            games[gameId] = Game()
+
+            # Drop the least recently used game once there are too many.
+            if len(games) > MAX_GAMES:
+                games.popitem(last=False)
+
+        games.move_to_end(gameId)
+        return games[gameId]
+
+
+# Every route uses this name and gets the game that belongs to its request.
+game = LocalProxy(getCurrentGame)
 
 @app.route("/")
 def index():

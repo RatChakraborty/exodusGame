@@ -325,6 +325,21 @@ def testIntegratedCombat():
     assert 0 <= game.player.health < MAX_HEALTH
 
 
+def testSimultaneousKnockout():
+    for level in (1, 3):
+        game = Game()
+        game.loadLevel(level)
+        enemy = game.enemies[0]
+        game.player.x, enemy.x = 0, LIGHT_RANGE - 0.1
+        game.player.health = enemy.health = LIGHT_DAMAGE
+        game.player.startAttack("light")
+        enemy.startAttack("light")
+        while game.state == PLAYING:
+            game.update({}, DT)
+        assert game.player.health == enemy.health == 0
+        assert game.state == DRAW
+
+
 def testRoundTimerAndTerminalState():
     game = Game()
     game.update({}, DT)

@@ -703,6 +703,9 @@ if (DEMO_MODE) {
         if (event.repeat || !assetsReady) {
             return;
         }
+        if (event.ctrlKey || event.metaKey || event.altKey) {
+            return;
+        }
         const key = event.key.toLowerCase();
         const currentLevel =
             latestGameState?.level ?? 1;

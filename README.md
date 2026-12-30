@@ -44,6 +44,7 @@ The game also pauses when you switch to another tab.
 - A camera that zooms and moves to keep both fighters in view
 - Animations for movement, attacks, idling and defeat, synced to each fighter's state
 - Visual feedback: an energy shield when blocking, amber and red effects for light and heavy attacks, and a red flash with impact particles on a hit
+- On-screen buttons for moving, attacking and blocking on touch devices
 - A HUD with both fighters' health, the timer, the level and the opponent's name
 
 ## Run it locally

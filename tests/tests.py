@@ -8,7 +8,7 @@ from game import Game
 from enemies.deterministic import DeterministicEnemy
 from enemies.markov import MarkovEnemy
 from enemies.adaptive_markov import AdaptiveMarkovEnemy
-from main import app, game as apiGame
+from main import app, game as apiGame, games, MAX_GAMES
 
 
 def close(a, b):
@@ -476,6 +476,29 @@ def testAPICampaignLifecycle():
         assert response.status_code == 200
         assert response.get_json()["level"] == 1
         assert response.get_json()["state"] == PLAYING
+
+
+def testAPISeparateGames():
+    apiGame.reset()
+    first, second = {"X-Game-Id": "first"}, {"X-Game-Id": "second"}
+    with app.test_client() as client:
+        client.post("/api/update", json={"right": True}, headers=first)
+        firstState = client.get("/api/state", headers=first).get_json()
+        assert close(firstState["elapsedTime"], DT)
+        assert client.get("/api/state", headers=second).get_json()["elapsedTime"] == 0
+        assert client.get("/api/state").get_json()["elapsedTime"] == 0
+        client.post("/api/reset", headers=second)
+        assert client.get("/api/state", headers=first).get_json() == firstState
+
+
+def testAPIGameLimit():
+    with app.test_client() as client:
+        client.post("/api/update", json={}, headers={"X-Game-Id": "active"})
+        for i in range(MAX_GAMES + 5):
+            client.get("/api/state", headers={"X-Game-Id": f"idle-{i}"})
+            state = client.get("/api/state", headers={"X-Game-Id": "active"}).get_json()
+            assert close(state["elapsedTime"], DT)
+        assert len(games) == MAX_GAMES and "idle-0" not in games
 
 
 # Serialization (1 test)

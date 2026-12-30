@@ -177,11 +177,12 @@ def testMarkovFeasibility():
     policy = MarkovEnemy()
     enemy = Fighter("Enemy", 0)
     player = Fighter("Player", 0)
-    for distance, attacks in [(LIGHT_RANGE, {"light", "heavy"}),
-                              (HEAVY_RANGE, {"heavy"}), (HEAVY_RANGE + 1, set())]:
+    closeRange = {"approach", "retreat", "block", "heavy"}
+    for distance, expected in [(LIGHT_RANGE, closeRange | {"light"}),
+                               (HEAVY_RANGE, closeRange), (HEAVY_RANGE + 1, {"approach"})]:
         player.x = distance
         feasible = policy.getFeasibleActions(enemy, player)
-        assert set(feasible) == {"approach", "retreat", "block"} | attacks
+        assert set(feasible) == expected
         probabilities = policy.getProbabilities(enemy, player)
         assert close(sum(probabilities), 1)
         assert all(p >= 0 for p in probabilities)

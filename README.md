@@ -33,6 +33,9 @@ Every attack has windup, active and recovery phases, and fighters can't pass thr
 | J | Light attack |
 | K | Heavy attack |
 | S | Block |
+| P / Esc | Pause or resume |
+
+The game also pauses when you switch to another tab.
 
 ## Features
 

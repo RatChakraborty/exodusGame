@@ -20,7 +20,8 @@ const CONTROLS = [
     {keys: "A / D", action: "Move"},
     {keys: "J", action: "Light"},
     {keys: "K", action: "Heavy"},
-    {keys: "S", action: "Block"}
+    {keys: "S", action: "Block"},
+    {keys: "P", action: "Pause"}
 ];
 
 const VICTORY_COPY = {

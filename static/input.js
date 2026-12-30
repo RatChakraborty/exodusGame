@@ -14,20 +14,41 @@ const keyMap = {
     KeyS: "block"
 };
 
+// Keys pressed since the last tick, and keys to release on the next one.
+const unsentPresses = new Set();
+const pendingReleases = new Set();
+
+// Call this once before sending each tick. A key that went down and up
+// between two ticks then counts as pressed for one tick.
+export function beginInputTick() {
+    for (const action of pendingReleases) {
+        if (!unsentPresses.has(action)) {
+            playerInput[action] = false;
+            pendingReleases.delete(action);
+        }
+    }
+
+    unsentPresses.clear();
+}
+
 window.addEventListener("keydown", function(event) {
     const action = keyMap[event.code];
     if (action === undefined) return;
 
     playerInput[action] = true;
-    console.log(JSON.stringify(playerInput));
+    if (!event.repeat) unsentPresses.add(action);
+    pendingReleases.delete(action);
 });
 
 window.addEventListener("keyup", function(event) {
     const action = keyMap[event.code];
     if (action === undefined) return;
 
-    playerInput[action] = false;
-    console.log(JSON.stringify(playerInput));
+    if (unsentPresses.has(action)) {
+        pendingReleases.add(action);
+    } else {
+        playerInput[action] = false;
+    }
 });
 
 window.addEventListener("blur", function() {
@@ -35,7 +56,8 @@ window.addEventListener("blur", function() {
         playerInput[action] = false;
     }
 
-    console.log(JSON.stringify(playerInput));
+    unsentPresses.clear();
+    pendingReleases.clear();
 });
 
 export { playerInput };

@@ -35,6 +35,10 @@ class Fighter:
         else:
             self.health = 0
 
+        # Blocked hits deal fractional damage. Drop the floating point error
+        # so the HUD does not round 92.00000000000003 up to 93.
+        self.health = round(self.health, 6)
+
         if self.health <= 0:
             self.health = 0
 

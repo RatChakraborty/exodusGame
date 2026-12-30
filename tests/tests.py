@@ -61,6 +61,14 @@ def testBlocking():
     assert not fighter.isBlocking and fighter.canAttack()
 
 
+def testBlockedDamageDoesNotDrift():
+    fighter = Fighter("Player", 0)
+    fighter.startBlock()
+    for _ in range(5):
+        fighter.takeDamage(LIGHT_DAMAGE)
+    assert fighter.health == 92
+
+
 def testAttackRangeAndFacing():
     attacker = Fighter("Player", 0)
     defender = Fighter("Enemy", LIGHT_RANGE)

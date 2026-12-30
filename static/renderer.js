@@ -3,6 +3,7 @@ import {playerInput, beginInputTick} from "./input.js";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {updateCamera} from "./camera.js";
 import {loadDemoLevel} from "./api.js";
+import {TICK_INTERVAL, getDueTicks} from "./timestep.js";
 
 import {
     getGameState,
@@ -60,7 +61,6 @@ let latestGameState = null;
 let assetsReady = false;
 let activeEnemy = null;
 const clock = new THREE.Clock();
-const TICK_INTERVAL = 1000 / 60;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x101820);
 const aspect = window.innerWidth / window.innerHeight;
@@ -329,6 +329,14 @@ function synchronizeFighter(character, fighterState) {
     }
     const animationState =
         getAnimationState(fighterState);
+
+    // One update can end an attack and start the next. The action name is
+    // then the same, but its timer has gone back.
+    if (fighterState.actionTime < character.lastActionTime) {
+        character.currentState = null;
+    }
+    character.lastActionTime = fighterState.actionTime;
+
     playAnimation(character, animationState);
     synchronizeEffects(character, fighterState);
 }
@@ -382,7 +390,7 @@ function correctDeathPosition(character) {
 }
 
 
-async function simulationLoop() {
+async function simulationLoop(lastTime = performance.now()) {
     simulationTimer = null;
     if (!simulationRunning || demoSwitching) {
         return;
@@ -391,8 +399,9 @@ async function simulationLoop() {
     beginInputTick();
 
     const startTime = performance.now();
+    const due = getDueTicks(lastTime, startTime);
     try {
-        pendingUpdate = updateGame(playerInput);
+        pendingUpdate = updateGame({...playerInput, ticks: due.ticks});
         const gameState = await pendingUpdate;
         pendingUpdate = null;
         if (!simulationRunning || demoSwitching) {
@@ -438,14 +447,14 @@ async function simulationLoop() {
 
         return;
     }
-    const elapsed = performance.now() - startTime;
     const delay = Math.max(
         0,
-        TICK_INTERVAL - elapsed
+        due.time + TICK_INTERVAL - performance.now()
     );
     simulationTimer = setTimeout(
         simulationLoop,
-        delay
+        delay,
+        due.time
     );
 }
 

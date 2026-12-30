@@ -528,6 +528,17 @@ def testStateSerialization():
         assert game.getState()["enemies"][0]["isAlive"] is False
 
 
+def testAPITicks():
+    with app.test_client() as client:
+        apiGame.reset()
+        state = client.post("/api/update", json={"right": True, "ticks": 4}).get_json()
+        assert close(state["elapsedTime"], 4 * DT)
+        assert close(state["player"]["x"], PLAYER_START_X + 4 * FIGHTER_SPEED * DT)
+        for ticks in (0, -1, 16, 1.5, "2", True, None):
+            assert client.post("/api/update", json={"ticks": ticks}).status_code == 400
+            assert close(apiGame.elapsedTime, 4 * DT)
+
+
 def runAllTests():
     tests = [func for name, func in globals().items()
              if name.startswith("test") and callable(func)]

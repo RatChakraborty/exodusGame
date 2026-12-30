@@ -7,6 +7,9 @@ from game import Game
 from constants import DT, DEFEAT, DRAW
 import os
 
+# A quarter of a second. static/timestep.js has the same limit.
+MAX_TICKS_PER_UPDATE = 15
+
 app = Flask(__name__)
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 
@@ -87,7 +90,13 @@ def updateGame():
     if not isValidInput(playerInput):
         return jsonify({"error": "Invalid input"}), 400
 
-    game.update(playerInput, DT)
+    ticks = playerInput.get("ticks", 1)
+
+    if type(ticks) is not int or not 1 <= ticks <= MAX_TICKS_PER_UPDATE:
+        return jsonify({"error": "Invalid ticks"}), 400
+
+    for _ in range(ticks):
+        game.update(playerInput, DT)
 
     return jsonify(game.getState())
 
